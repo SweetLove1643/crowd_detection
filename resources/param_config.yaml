@@ -33,7 +33,7 @@ reconnect:
   interval: 5          # giây giữa các lần nvurisrcbin thử kết nối lại RTSP
   attempts: 5          # số lần thử trước khi gỡ source khỏi pipeline
   drop_on_latency: true
-  rtsp_latency_ms: 100 # giảm jitterbuffer rtspsrc từ mặc định 2000ms xuống 100ms (chống dồn buffer)
+  rtsp_latency_ms: 50 # giảm jitterbuffer rtspsrc từ mặc định 2000ms xuống 100ms (chống dồn buffer)
   low_latency_mode: false  # bật true nếu camera chỉ dùng I/P-frame (không B-frame)
   readd_delay: 5       # giây chờ trước khi thêm lại source đã bị gỡ
   rtsp_tcp: true       # ép RTP over TCP (select-rtp-protocol=4), chống vỡ hình H.265/POC
@@ -59,12 +59,12 @@ crowd:
 bbox:
   publish_all_person: true               # PUBLISH_ALL_PERSON_BBOX
   hold_seconds: 3.0                      # CROWD_BBOX_HOLD_SECONDS
-  smoothing_alpha: 0.35                  # CROWD_BBOX_SMOOTHING_ALPHA
+  smoothing_alpha: 0.25                  # CROWD_BBOX_SMOOTHING_ALPHA
   # Giới hạn tần suất gửi MQTT BBox QoS 0 (Hz/cam). Web VMS timeout 0.35s nên 10Hz là rất mượt và nhẹ broker.
   # Đặt 0 để gửi mọi frame không giới hạn.
   publish_max_fps: 10.0
   # Bỏ qua frame đã tồn đọng quá ngưỡng này (giây) để tránh vẽ bbox trễ pha; 0 = tắt
-  max_frame_age_seconds: 0.40
+  max_frame_age_seconds: 0.35
 
 debug:
   video_enabled: false
