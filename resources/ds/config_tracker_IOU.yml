@@ -1,0 +1,42 @@
+%YAML:1.0
+################################################################################
+# IOU + Kalman Tracker Config — Siêu nhẹ VRAM cho RTX A400 4GB khi chạy nhiều cam
+################################################################################
+
+BaseConfig:
+  minDetectorConfidence: 0.5
+
+TargetManagement:
+  enableBboxUnClipping: 1
+  maxTargetsPerStream: 120
+  minIouDiff4NewTarget: 0.5
+  minTrackerConfidence: 0.3
+  probationAge: 2
+  maxShadowTrackingAge: 45
+  earlyTerminationAge: 1
+
+TrajectoryManagement:
+  useUniqueID: 0
+
+DataAssociator:
+  dataAssociatorType: 0
+  associationMatcherType: 0
+  checkClassMatch: 0
+  minMatchingScore4Overall: 0.0
+  minMatchingScore4SizeSimilarity: 0.0
+  minMatchingScore4Iou: 0.1
+  minMatchingScore4VisualSimilarity: 0.0
+  matchingScoreWeight4VisualSimilarity: 0.0
+  matchingScoreWeight4SizeSimilarity: 0.0
+  matchingScoreWeight4Iou: 1.0
+
+StateEstimator:
+  stateEstimatorType: 1
+  processNoiseVar4Loc: 2.0
+  processNoiseVar4Size: 1.0
+  processNoiseVar4Vel: 0.1
+  measurementNoiseVar4Detector: 4.0
+  measurementNoiseVar4Tracker: 16.0
+
+VisualTracker:
+  visualTrackerType: 0

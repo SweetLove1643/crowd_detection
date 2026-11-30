@@ -1,8 +1,61 @@
-.aider*
+# Bí mật / cấu hình thật của từng site
 .env
-.venv
+resources/configs/cameras.yaml
+
+# Python & tools
+.aider*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Build
+build/
+dist/
+*.o
+*.so
+
+# Logs & output runtime
 logs/
-resources/
+storage/
+
+# Dữ liệu / recordings / training nặng trong resources/ (giữ lại config & ds/)
+resources/data/
+resources/output/
+resources/recordings/
+resources/runs/
+resources/img_test/
+resources/debug_videos/
+
+# Tài liệu nội bộ lớn không cần commit
 AI_MODULES_MQTT.md
-yolov8n.pt
-*__pycache__/
+
+# Model / engine (tải + export theo README, không commit)
+resources/ds/models/*
+!resources/ds/models/.gitkeep
+*.engine
+*.trt
+*.onnx
+*.pt
+*.pth
+*.wts
+*.weights
+*.cache
+
+# Media
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.jpg
+*.jpeg
+*.png
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Core dumps
+core
+core.*

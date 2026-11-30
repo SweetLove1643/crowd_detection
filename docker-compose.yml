@@ -1,0 +1,62 @@
+# Chạy lần đầu:
+#   1) docker compose build
+#   2) tools/export_yolo26.sh 24_nov 1280
+#   3) docker compose run --rm --no-deps --entrypoint "" crowd-ds-g1 make -C resources/ds/nvdsinfer_custom_impl_Yolo CUDA_VER=12.8 clean all
+#   4) docker compose up -d
+#
+# Mỗi service GPU = 1 tiến trình DeepStream.
+# Ở chế độ CAMERA_SOURCE=mqtt (Smart VMS), để CAMERA_GROUP/CAMERA_CODES rỗng
+# để nhận toàn bộ camera của ZONE_ID, hoặc đặt CAMERA_CODES=CAM_01,CAM_02 khi
+# muốn chia tải nhiều container / nhiều GPU trên cùng một zone.
+
+x-app-base: &app-base
+  image: ${DS_IMAGE:-quanphan/deepstream-crowd:8.0}
+  build:
+    context: .
+    args:
+      BASE_IMAGE: ${BASE_DS_IMAGE:-huyquang/deepstream-app:8.0}
+  working_dir: /project
+  restart: unless-stopped
+  network_mode: host          # truy cập thẳng camera RTSP / MQTT Broker / MinIO S3 trong LAN
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - ./:/project
+
+x-gpu0: &gpu0
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            device_ids: ["0"]
+            capabilities: [gpu]
+
+x-gpu1: &gpu1
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            device_ids: ["1"]
+            capabilities: [gpu]
+
+services:
+  # ===== GPU 0 (vd: RTX A400 4GB VRAM) =====
+  crowd-ds-g1:
+    <<: [*app-base, *gpu0]
+    container_name: crowd-ds-g1     # tools/check_service.py cần trùng tên service
+    command: python3 -u main.py
+    environment:
+      - CAMERA_GROUP=
+      - CAMERA_CODES=
+
+  # Ví dụ container thứ 2 trên GPU 1 (bỏ comment khi cần chia tải):
+  # crowd-ds-g2:
+  #   <<: [*app-base, *gpu1]
+  #   container_name: crowd-ds-g2
+  #   command: python3 -u main.py
+  #   environment:
+  #     - CAMERA_GROUP=g2
+  #     - CAMERA_CODES=CAM_05,CAM_06,CAM_07,CAM_08

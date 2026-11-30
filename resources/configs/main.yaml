@@ -1,0 +1,45 @@
+# Cấu hình ứng dụng chính.
+# Mọi khoá ở đây đều có thể ghi đè bằng biến môi trường cùng tên (đặt trong .env).
+# Giá trị bí mật (mật khẩu MQTT, S3 secret key...) KHÔNG ghi vào đây — đặt trong .env.
+
+# ---- Nguồn danh sách camera ----
+# "mqtt" : nhận danh sách camera động từ Smart VMS qua MQTT WebSocket (Production)
+# "file" : đọc CAMERA_FILE (Test offline / không cần VMS)
+CAMERA_SOURCE: mqtt
+CAMERA_FILE: resources/configs/cameras.yaml
+# Chỉ dùng khi CAMERA_SOURCE=file (để trống = chạy tất cả).
+CAMERA_GROUP: ""
+# Tùy chọn: danh sách camera_code phân tách bằng dấu phẩy (vd "CAM_01,CAM_02")
+# Dùng khi muốn chia tải nhiều container trên cùng 1 ZONE_ID. Để trống = nhận tất cả.
+CAMERA_CODES: ""
+
+# ---- Định danh Smart VMS ----
+MODULE: CROWD_DETECTION
+ZONE_ID: ""
+ORG_ID: 0
+
+# ---- MQTT over WebSockets (Smart VMS) ----
+MQTT_HOST: ""
+MQTT_PORT: 19048
+MQTT_PATH: "/mqtt"
+MQTT_USER: ""
+MQTT_PASS: ""
+MQTT_CLIENT_ID: "crowd-ds-edge"
+MQTT_TLS_ENABLED: false
+
+# ---- MinIO S3 Snapshot Upload (Smart VMS) ----
+VMS_S3_ENDPOINT: ""
+VMS_S3_BUCKET: "vms-captures"
+VMS_S3_ACCESS_KEY: ""
+VMS_S3_SECRET_KEY: ""
+
+# ---- Sự kiện đám đông ----
+# false = chỉ tính toán/log, không upload S3 hay publish MQTT event
+EVENT_ENABLED: true
+
+# ---- Stream debug có vẽ bbox ra RTMP (tuỳ chọn, tắt mặc định để tiết kiệm VRAM) ----
+IS_STREAM: false
+STREAM_URL: ""             # vd rtmp://<media-server>:1935/live -> .../live/<camera_code>
+
+# ---- Logging ----
+LOG_LEVEL: "INFO"
