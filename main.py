@@ -1,21 +1,22 @@
-# khởi động, nối các thành phần
-import logging
+"""Điểm vào ứng dụng DeepStream Crowd Detection."""
+import signal
+import sys
 
-import src.config as config
-from src.setup_logging import setup_logging, log_startup_banner
-from src.mqtt_client import build_client, stop_camera_workers
+from PyQt5 import QtCore
+
+from main_app.controller.main_controller import MainController
 
 if __name__ == "__main__":
-    setup_logging()
-    log_startup_banner()
-    client = build_client()
-    try:
-        client.connect(config.MQTT_HOST, config.MQTT_PORT, keepalive=30)
-        client.loop_forever()
-    except KeyboardInterrupt:
-        logging.getLogger("main").info("Nhận Ctrl+C, đang dừng workers...")
-    finally:
-        try:
-            client.disconnect()
-        finally:
-            stop_camera_workers()
+    app = QtCore.QCoreApplication(sys.argv)
+    main_controller = MainController()
+
+    def _handle_signal(signum, _frame):
+        print(f"Received signal {signum}, stopping pipeline...")
+        main_controller.request_stop()
+
+    signal.signal(signal.SIGINT, _handle_signal)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _handle_signal)
+
+    main_controller.start_pipeline()
+    sys.exit(0)

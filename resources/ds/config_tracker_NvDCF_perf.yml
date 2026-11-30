@@ -1,0 +1,51 @@
+%YAML:1.0
+################################################################################
+# NvDCF Tracker Config — Tối ưu cho bài toán Đám đông & RTX A400 4GB VRAM
+################################################################################
+
+BaseConfig:
+  minDetectorConfidence: 0.5
+
+TargetManagement:
+  enableBboxUnClipping: 1
+  # Đám đông có thể nhiều >20 người/frame; đặt 100 để không bị rơi track ID
+  maxTargetsPerStream: 100
+  minIouDiff4NewTarget: 0.5
+  minTrackerConfidence: 0.3
+  probationAge: 2
+  maxShadowTrackingAge: 45
+  earlyTerminationAge: 1
+
+TrajectoryManagement:
+  useUniqueID: 0
+
+DataAssociator:
+  dataAssociatorType: 0
+  associationMatcherType: 0
+  checkClassMatch: 0
+  minMatchingScore4Overall: 0.0
+  minMatchingScore4SizeSimilarity: 0.6
+  minMatchingScore4Iou: 0.1
+  minMatchingScore4VisualSimilarity: 0.7
+  matchingScoreWeight4VisualSimilarity: 0.6
+  matchingScoreWeight4SizeSimilarity: 0.0
+  matchingScoreWeight4Iou: 0.4
+
+StateEstimator:
+  stateEstimatorType: 1
+  processNoiseVar4Loc: 2.0
+  processNoiseVar4Size: 1.0
+  processNoiseVar4Vel: 0.1
+  measurementNoiseVar4Detector: 4.0
+  measurementNoiseVar4Tracker: 16.0
+
+VisualTracker:
+  visualTrackerType: 1
+  useColorNames: 1
+  useHog: 0
+  # Level 1 (nhỏ nhất) tiết kiệm VRAM cho GPU 4GB khi theo dõi đông người
+  featureImgSizeLevel: 1
+  featureFocusOffsetFactor_y: -0.2
+  filterLr: 0.075
+  filterChannelWeightsLr: 0.1
+  gaussianSigma: 0.75

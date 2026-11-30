@@ -1,0 +1,11 @@
+# Lint cơ bản:  pip install ruff && ruff check .
+line-length = 120
+target-version = "py310"
+
+[lint]
+select = ["E", "F", "W"]
+
+[lint.per-file-ignores]
+# gi.require_version() bắt buộc chạy trước "from gi.repository import ..."
+"main_app/controller/ds_controller.py" = ["E402", "E501"]
+"main_app/controller/stream_controller.py" = ["E402", "E501"]
