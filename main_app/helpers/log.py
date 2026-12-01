@@ -19,11 +19,8 @@ BACKUP_COUNT = 3
 RESET = "\033[0m"
 COLORS = {
     "capture": "\033[31m",
-    "tracking": "\033[32m",
-    "person": "\033[33m",
     "crowd": "\033[33m",
     "event": "\033[35m",
-    "token": "\033[36m",
     "fps": "\033[96m",
     "cam_error": "\033[91m",
 }
@@ -70,7 +67,7 @@ def setup_logging(level: str = "INFO") -> None:
 
 
 def tlog(channel: str, *args) -> None:
-    color = COLORS.get(channel, "")
+    color = COLORS.get(channel, "") if sys.stdout.isatty() else ""
     prefix = f"[{channel.upper()}]"
     message = " ".join(str(a) for a in args)
     if color:

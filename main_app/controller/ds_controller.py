@@ -16,6 +16,8 @@ Tối ưu cho GPU RTX A400 4GB VRAM:
 - Smart frame copy: probe chỉ copy NvBufSurface khi camera đang có cụm người hoặc >= min_persons.
 - Tự chữa lành 3 lớp: nvurisrcbin reconnect -> bus_call gỡ/thêm riêng camera lỗi -> watchdog 5s.
 """
+import logging
+import os
 import re
 import threading
 import time
@@ -35,6 +37,39 @@ from ..helpers.frame_slot import LatestFrameSlot
 from ..models import CameraConfig, paramConfig
 from ..models.camera_config import mask_rtsp
 from .stream_controller import StreamOutputManager
+
+logger = logging.getLogger("ds_controller")
+
+
+def _log_pgie_engine_status(config_path: str) -> None:
+    if not config_path or not os.path.isfile(config_path):
+        return
+    in_property = False
+    raw_engine = ""
+    with open(config_path, encoding="utf-8", errors="replace") as f:
+        for raw_line in f:
+            line = raw_line.strip()
+            if not line or line.startswith(("#", ";")):
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                in_property = line[1:-1].strip().lower() == "property"
+                continue
+            if in_property and "=" in line:
+                key, val = line.split("=", 1)
+                if key.strip() == "model-engine-file":
+                    raw_engine = val.strip()
+                    break
+    if not raw_engine:
+        return
+    cfg_dir = os.path.dirname(os.path.abspath(config_path))
+    engine_path = os.path.normpath(
+        raw_engine if os.path.isabs(raw_engine) else os.path.join(cfg_dir, raw_engine)
+    )
+    if os.path.isfile(engine_path) and os.path.getsize(engine_path) > 0:
+        size_mb = os.path.getsize(engine_path) / (1024 * 1024)
+        logger.info("PGIE engine ready: %s (%.1f MB)", engine_path, size_mb)
+    else:
+        logger.warning("PGIE engine not found at %s (DeepStream will build it once)", engine_path)
 
 FrameQueue = Union[LatestFrameSlot, Queue]
 
@@ -109,12 +144,6 @@ class DeepStreamPipeline(QObject):
 
         self.stream_output: Optional[StreamOutputManager] = None
 
-    def _source_status_for_log(self, source_id: int) -> str:
-        return self.source_status.get(source_id, "unknown")
-
-    def _reset_source_counters(self, source_id: int) -> None:
-        self.source_retry_counts[source_id] = 0
-
     _SOURCE_NAME_PREFIXES = ("source-bin-",)
     _STREAM_BRANCH_NAME_PREFIXES = (
         "stream-sink-", "stream-flvmux-", "stream-enc-", "stream-parse-",
@@ -151,10 +180,6 @@ class DeepStreamPipeline(QObject):
                 return None, None
             current = parent
         return None, None
-
-    def _get_source_index_from_element(self, element) -> Optional[int]:
-        sid, _ = self._classify_element(element)
-        return sid
 
     def _is_source_message(self, source_id: Optional[int]) -> bool:
         return source_id is not None and source_id in self.camera_by_index
@@ -196,9 +221,11 @@ class DeepStreamPipeline(QObject):
             idle_for = now - last_activity
             if idle_for < idle_timeout:
                 continue
-            print(
-                f"Source {source_id}: no frames for {idle_for:.1f}s "
-                f"(threshold={idle_timeout}s), forcing source recycle"
+            logger.warning(
+                "Source %s: no frames for %.1fs (threshold=%ss), forcing source recycle",
+                source_id,
+                idle_for,
+                idle_timeout,
             )
             self._remove_source_with_policy(
                 source_id, "source idle timeout", schedule_readd=True
@@ -221,14 +248,14 @@ class DeepStreamPipeline(QObject):
             sinkpad.send_event(Gst.Event.new_eos())
             sinkpad.send_event(Gst.Event.new_flush_stop(False))
         except Exception as exc:
-            print(f"Source {source_id}: failed during sink pad cleanup: {exc}")
+            logger.warning("Source %s: failed during sink pad cleanup: %s", source_id, exc)
         self.streammux.release_request_pad(sinkpad)
 
     def _register_source(self, source_id: int, source_bin: Gst.Bin, sinkpad: Gst.Pad) -> None:
         self.source_bins[source_id] = source_bin
         self.source_sinkpads[source_id] = sinkpad
         self.source_status[source_id] = "active"
-        self._reset_source_counters(source_id)
+        self.source_retry_counts[source_id] = 0
         self._mark_source_activity(source_id)
         self._set_camera_live_flag(source_id, True)
 
@@ -242,7 +269,12 @@ class DeepStreamPipeline(QObject):
         source_bin = self.source_bins.get(source_id)
         camera = self.camera_by_index.get(source_id)
         camera_label = camera.code if camera is not None else source_id
-        print(f"Source {source_id} ({camera_label}): removing from pipeline. reason={reason}")
+        logger.warning(
+            "Source %s (%s): removing from pipeline (reason=%s)",
+            source_id,
+            camera_label,
+            reason,
+        )
         self.source_status[source_id] = "removing"
 
         if source_bin is not None:
@@ -254,11 +286,11 @@ class DeepStreamPipeline(QObject):
             try:
                 self.pipeline.remove(source_bin)
             except Exception as exc:
-                print(f"Source {source_id}: failed to remove source bin: {exc}")
+                logger.warning("Source %s: failed to remove source bin: %s", source_id, exc)
             self.source_bins.pop(source_id, None)
 
         self.source_status[source_id] = "waiting_readd" if schedule_readd else "offline"
-        self._reset_source_counters(source_id)
+        self.source_retry_counts[source_id] = 0
         self.source_last_activity.pop(source_id, None)
         self._probed_decoders.pop(source_id, None)
         if self.metrics is not None:
@@ -271,7 +303,7 @@ class DeepStreamPipeline(QObject):
     def _schedule_source_readd(self, source_id: int) -> None:
         self._remove_readd_timer(source_id)
         delay = max(1, int(paramConfig.reconnect.readd_delay))
-        print(f"Source {source_id}: scheduling re-add in {delay}s")
+        logger.info("Source %s: scheduling re-add in %ds", source_id, delay)
         timer_id = GLib.timeout_add_seconds(delay, self._readd_source, source_id)
         self.source_readd_timers[source_id] = timer_id
 
@@ -288,14 +320,14 @@ class DeepStreamPipeline(QObject):
         self.pipeline.add(source_bin)
         sinkpad = self.streammux.request_pad_simple(f"sink_{source_id}")
         if sinkpad is None:
-            print(f"Source {source_id}: failed to request streammux sink pad")
+            logger.error("Source %s: failed to request streammux sink pad", source_id)
             self.pipeline.remove(source_bin)
             source_bin.set_state(Gst.State.NULL)
             return False
 
         srcpad = source_bin.get_static_pad("src")
         if srcpad is None or srcpad.link(sinkpad) != Gst.PadLinkReturn.OK:
-            print(f"Source {source_id}: failed to link source bin to streammux")
+            logger.error("Source %s: failed to link source bin to streammux", source_id)
             self.streammux.release_request_pad(sinkpad)
             self.pipeline.remove(source_bin)
             source_bin.set_state(Gst.State.NULL)
@@ -312,14 +344,14 @@ class DeepStreamPipeline(QObject):
                 self.stream_output._remove_camera_branch(source_id)
                 self.stream_output._link_demux_branch(source_id)
             except Exception as exc:
-                print(f"Source {source_id}: failed to link stream branch: {exc}")
+                logger.warning("Source %s: failed to link stream branch: %s", source_id, exc)
         return True
 
     def _readd_source(self, source_id: int) -> bool:
         self.source_readd_timers.pop(source_id, None)
         camera = self.camera_by_index.get(source_id)
         if camera is None:
-            print(f"Source {source_id}: camera removed, skip re-add")
+            logger.info("Source %s: camera removed, skip re-add", source_id)
             self.source_status.pop(source_id, None)
             return False
         if self.pipeline is None or self.streammux is None:
@@ -329,7 +361,7 @@ class DeepStreamPipeline(QObject):
             self.source_status[source_id] = "active"
             return False
 
-        print(f"Source {source_id} ({camera.code}): re-adding source bin")
+        logger.info("Source %s (%s): re-adding source bin", source_id, camera.code)
         if not self._attach_source_bin(source_id, camera):
             self.source_status[source_id] = "waiting_readd"
             self._schedule_source_readd(source_id)
@@ -339,7 +371,7 @@ class DeepStreamPipeline(QObject):
     def request_add_camera(self, camera: CameraConfig, queue_ref: FrameQueue) -> bool:
         """Thêm nóng camera vào pipeline đang chạy (thread-safe qua GLib.idle_add)."""
         if not self._is_valid_uri(camera.rtsp):
-            print(f"Skipping camera {camera.code}: invalid URI {mask_rtsp(camera.rtsp)}")
+            logger.warning("Skipping camera %s: invalid URI %s", camera.code, mask_rtsp(camera.rtsp))
             return False
 
         done = threading.Event()
@@ -356,7 +388,7 @@ class DeepStreamPipeline(QObject):
                     self.number_sources = len(self.source_bins)
                 result["ok"] = ok
             except Exception as exc:
-                print(f"Dynamic add camera failed code={camera.code}: {exc}")
+                logger.error("Dynamic add camera failed code=%s: %s", camera.code, exc)
                 result["ok"] = False
             finally:
                 done.set()
@@ -391,7 +423,7 @@ class DeepStreamPipeline(QObject):
                 self.number_sources = len(self.source_bins)
                 result["ok"] = True
             except Exception as exc:
-                print(f"Dynamic remove camera failed slot={source_id}: {exc}")
+                logger.error("Dynamic remove camera failed slot=%s: %s", source_id, exc)
                 result["ok"] = False
             finally:
                 done.set()
@@ -418,9 +450,11 @@ class DeepStreamPipeline(QObject):
             else "rtsp_read"
         )
         self._log_cam_error(source_id, err_type, f"{error_message} | {debug_message}")
-        print(
-            f"Source {source_id}: terminal source error -> {error_message} | {debug_message}. "
-            f"Scheduling full source recycle."
+        logger.warning(
+            "Source %s: terminal source error (%s | %s), scheduling full recycle",
+            source_id,
+            error_message,
+            debug_message,
         )
         self._remove_source_with_policy(source_id, error_message, schedule_readd=True)
 
@@ -441,7 +475,7 @@ class DeepStreamPipeline(QObject):
                 self.stream_output._remove_camera_branch(source_id)
                 self.stream_output._link_demux_branch(source_id)
             except Exception as exc:
-                print(f"Source {source_id}: stream branch rebuild failed: {exc}")
+                logger.warning("Source %s: stream branch rebuild failed: %s", source_id, exc)
             finally:
                 self._stream_rebuild_pending.discard(source_id)
             return False
@@ -453,7 +487,7 @@ class DeepStreamPipeline(QObject):
         if camera is None:
             return
         cleaned = re.sub(r"\s+", " ", str(reason).strip())[:200]
-        print(f"[CAM_ERROR] camera={camera.code} type={error_type} reason={cleaned!r}")
+        logger.warning("[CAM_ERROR] camera=%s type=%s reason=%r", camera.code, error_type, cleaned)
 
     def _is_valid_uri(self, uri: Optional[str]) -> bool:
         if not uri:
@@ -554,14 +588,14 @@ class DeepStreamPipeline(QObject):
     def bus_call(self, bus, message, loop):
         t = message.type
         if t == Gst.MessageType.EOS:
-            source_id = self._get_source_index_from_element(message.src)
+            source_id, _ = self._classify_element(message.src)
             if self._is_source_message(source_id):
-                print(f"Source {source_id}: EOS received")
+                logger.info("Source %s: EOS received", source_id)
             else:
-                print("End-of-stream\n")
+                logger.info("Pipeline EOS received")
         elif t == Gst.MessageType.WARNING:
             err, debug = message.parse_warning()
-            print(f"Warning: {err}: {debug}")
+            logger.warning("Gst warning: %s (%s)", err, debug)
         elif t == Gst.MessageType.ERROR:
             err, debug = message.parse_error()
             source_id, origin = self._classify_element(message.src)
@@ -570,11 +604,11 @@ class DeepStreamPipeline(QObject):
             elif origin == "stream" and source_id in self.camera_by_index:
                 self._handle_stream_branch_error(source_id, str(err), debug or "")
             else:
-                print(f"Error: {err}: {debug}")
+                logger.error("Gst error: %s (%s)", err, debug)
         elif t == Gst.MessageType.STATE_CHANGED:
             if message.src == self.pipeline:
                 old_state, new_state, _ = message.parse_state_changed()
-                print(f"Pipeline state changed: {old_state.value_nick} -> {new_state.value_nick}")
+                logger.info("Pipeline state changed: %s -> %s", old_state.value_nick, new_state.value_nick)
         return True
 
     def cb_newpad(self, decodebin, decoder_src_pad, data) -> None:
@@ -583,7 +617,7 @@ class DeepStreamPipeline(QObject):
         if not bin_ghost_pad or bin_ghost_pad.get_target():
             return
         if not bin_ghost_pad.set_target(decoder_src_pad):
-            print("Failed to link decoder src pad to source bin ghost pad")
+            logger.error("Failed to link decoder src pad to source bin ghost pad")
 
     def _attach_decoder_in_probe(self, source_id: int, element) -> None:
         if self.metrics is None or element is None or not hasattr(element, "get_static_pad"):
@@ -665,7 +699,7 @@ class DeepStreamPipeline(QObject):
         return q
 
     def create_source_bin(self, index: int, camera: CameraConfig) -> Optional[Gst.Bin]:
-        print(f"Creating source bin {index} ({camera.code}) for URI: {mask_rtsp(camera.rtsp)}")
+        logger.info("Creating source bin %d (%s) URI=%s", index, camera.code, mask_rtsp(camera.rtsp))
 
         nbin = Gst.Bin.new(f"source-bin-{index}")
         if not nbin:
@@ -709,7 +743,7 @@ class DeepStreamPipeline(QObject):
     def build_pipeline(self) -> bool:
         Gst.init(None)
 
-        print(f"Creating DeepStream Pipeline (max_batch_size={self.max_batch_size})...")
+        logger.info("Creating DeepStream Pipeline (max_batch_size=%d)...", self.max_batch_size)
         self.pipeline = Gst.Pipeline()
         if not self.pipeline:
             return False
@@ -740,7 +774,7 @@ class DeepStreamPipeline(QObject):
                 self.sink,
             )
         ):
-            print("Unable to create core DeepStream elements")
+            logger.error("Unable to create core DeepStream elements")
             return False
 
         if self.stream_output.requires_stream_branch:
@@ -774,8 +808,9 @@ class DeepStreamPipeline(QObject):
         self.pgie.set_property("config-file-path", paramConfig.streammux.config_file_path)
         pgie_batch_size = self.pgie.get_property("batch-size")
         if pgie_batch_size != self.max_batch_size:
-            print(f"Setting pgie batch-size={self.max_batch_size} (was {pgie_batch_size})")
+            logger.info("Setting pgie batch-size=%d (was %s)", self.max_batch_size, pgie_batch_size)
             self.pgie.set_property("batch-size", self.max_batch_size)
+        _log_pgie_engine_status(paramConfig.streammux.config_file_path)
 
         # Tracker
         for key, value in {
@@ -817,16 +852,16 @@ class DeepStreamPipeline(QObject):
                 self._attach_source_sinkpad_probe(camera.index, sinkpad)
                 self._register_source(camera.index, source_bin, sinkpad)
             else:
-                print(f"Failed to link initial camera slot={camera.index}")
+                logger.error("Failed to link initial camera slot=%s", camera.index)
 
         if not self.streammux.link(self.queue_pgie):
-            print("Failed to link streammux to queue_pgie")
+            logger.error("Failed to link streammux to queue_pgie")
             return False
         if not self.queue_pgie.link(self.pgie):
-            print("Failed to link queue_pgie to pgie")
+            logger.error("Failed to link queue_pgie to pgie")
             return False
         if not self.pgie.link(self.tracker):
-            print("Failed to link pgie to tracker")
+            logger.error("Failed to link pgie to tracker")
             return False
 
         if self.stream_output.requires_stream_branch:
@@ -890,10 +925,10 @@ class DeepStreamPipeline(QObject):
                     p.add_probe(Gst.PadProbeType.BUFFER, self._make_batch_stage_probe(fn), None)
 
         if self.active_cameras or self.camera_by_index:
-            print("Starting pipeline (PLAYING)...")
+            logger.info("Starting pipeline (PLAYING)...")
             self.pipeline.set_state(Gst.State.PLAYING)
         else:
-            print("Pipeline initialized (waiting for dynamic cameras via Smart VMS MQTT)...")
+            logger.info("Pipeline initialized (waiting for dynamic cameras via Smart VMS MQTT)...")
             self.pipeline.set_state(Gst.State.READY)
 
         self._start_source_watchdog()
@@ -902,10 +937,10 @@ class DeepStreamPipeline(QObject):
             if not self._stop_requested:
                 loop.run()
         except Exception as exc:
-            print(f"Error in DeepStream main loop: {exc}")
+            logger.exception("Error in DeepStream main loop: %s", exc)
         finally:
             self._loop_running = False
-            print("Exiting DeepStream pipeline...")
+            logger.info("Exiting DeepStream pipeline...")
             self._stop_source_watchdog()
             for source_id in list(self.source_readd_timers):
                 self._remove_readd_timer(source_id)

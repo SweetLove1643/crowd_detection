@@ -1,0 +1,132 @@
+crowd-ds-g1  | of the License Agreement. The License Agreement is located at
+crowd-ds-g1  | /opt/nvidia/deepstream/deepstream/LicenseAgreement.pdf. If you do not agree
+crowd-ds-g1  | to the terms and conditions of the License Agreement do not use the software.
+crowd-ds-g1  |
+crowd-ds-g1  |
+crowd-ds-g1  | =============================
+crowd-ds-g1  | == Triton Inference Server ==
+crowd-ds-g1  | =============================
+crowd-ds-g1  |
+crowd-ds-g1  | NVIDIA Release 25.03 (build 155069321)
+crowd-ds-g1  | Triton Server Version 2.56.0
+crowd-ds-g1  |
+crowd-ds-g1  | Copyright (c) 2018-2025, NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+crowd-ds-g1  |
+crowd-ds-g1  | Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+crowd-ds-g1  |
+crowd-ds-g1  | GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+crowd-ds-g1  | (found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+crowd-ds-g1  | and the Product-Specific Terms for NVIDIA AI Products
+crowd-ds-g1  | (found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+crowd-ds-g1  |
+crowd-ds-g1  | 2026-12-01 10:18:42,316 | INFO    | MainThread       | vms_mqtt       | VmsMqttService started (192.168.1.250:19048/mqtt, subscribe=smart_vms/cameras/zone/289)
+crowd-ds-g1  | 2026-12-01 10:18:42,318 | INFO    | paho-mqtt-client-phan_van_quan | vms_mqtt       | MQTT connected: Success
+crowd-ds-g1  | 2026-12-01 10:18:42,319 | INFO    | paho-mqtt-client-phan_van_quan | vms_mqtt       | Subscribed camera topic=smart_vms/cameras/zone/289 mid=1
+crowd-ds-g1  | 2026-12-01 10:18:42,319 | INFO    | paho-mqtt-client-phan_van_quan | vms_mqtt       | MQTT topic=smart_vms/cameras/zone/289 qos=1 retained=True bytes=1427
+crowd-ds-g1  | 2026-12-01 10:18:42,320 | INFO    | camera-reconcile | main_controller | STARTED DeepStream camera=san-cot-co slot=0
+crowd-ds-g1  | 2026-12-01 10:18:42,321 | INFO    | camera-reconcile | main_controller | STARTED DeepStream camera=san-cot-co-huong-nha-tron slot=1
+crowd-ds-g1  | 2026-12-01 10:18:42,321 | INFO    | camera-reconcile | vms_mqtt       | RECONCILE cameras=['san-cot-co', 'san-cot-co-huong-nha-tron'] running=['san-cot-co', 'san-cot-co-huong-nha-tron'] start=['san-cot-co', 'san-cot-co-huong-nha-tron'] stop=[]
+crowd-ds-g1  | 2026-12-01 10:18:42,345 | INFO    | MainThread       | ds_controller  | Creating DeepStream Pipeline (max_batch_size=4)...
+crowd-ds-g1  | 2026-12-01 10:18:42,401 | INFO    | MainThread       | ds_controller  | PGIE engine ready: /project/model_b4_gpu0_fp16.engine (22.9 MB)
+crowd-ds-g1  | 2026-12-01 10:18:42,401 | INFO    | MainThread       | ds_controller  | Creating source bin 0 (san-cot-co) URI=rtsp://***:***@192.168.1.250:18554/c115_san-cot-co_detect
+crowd-ds-g1  | 2026-12-01 10:18:42,404 | INFO    | MainThread       | ds_controller  | Creating source bin 1 (san-cot-co-huong-nha-tron) URI=rtsp://***:***@192.168.1.250:18554/c115_san-cot-co-huong-nha-tron_detect
+crowd-ds-g1  | 2026-12-01 10:18:42,405 | INFO    | MainThread       | stream_controller | Stream output disabled
+crowd-ds-g1  | 2026-12-01 10:18:42,405 | INFO    | MainThread       | ds_controller  | Starting pipeline (PLAYING)...
+crowd-ds-g1  | Protocol set: 0x4
+crowd-ds-g1  | Protocol set: 0x4
+crowd-ds-g1  | gstnvtracker: Loading low-level lib at /opt/nvidia/deepstream/deepstream/lib/libnvds_nvmultiobjecttracker.so
+crowd-ds-g1  | [NvMultiObjectTracker] Initialized
+crowd-ds-g1  | 0:00:00.318396368    66     0x1749a500 INFO                 nvinfer gstnvinfer.cpp:685:gst_nvinfer_logger:<primary-inference> NvDsInferContext[UID 1]: Info from NvDsInferContextImpl::deserializeEngineAndBackend() <nvdsinfer_context_impl.cpp:2109> [UID = 1]: deserialized trt engine from :/project/model_b4_gpu0_fp16.engine
+crowd-ds-g1  | 0:00:00.318428433    66     0x1749a500 INFO                 nvinfer gstnvinfer.cpp:685:gst_nvinfer_logger:<primary-inference> NvDsInferContext[UID 1]: Info from NvDsInferContextImpl::generateBackendContext() <nvdsinfer_context_impl.cpp:2212> [UID = 1]: Use deserialized engine model: /project/model_b4_gpu0_fp16.engine
+crowd-ds-g1  | INFO: ../nvdsinfer/nvdsinfer_model_builder.cpp:363 [FullDims Engine Info]: layers num: 2
+crowd-ds-g1  | 0   INPUT  kFLOAT input           3x1280x1280     min: 1x3x1280x1280   opt: 4x3x1280x1280   Max: 4x3x1280x1280
+crowd-ds-g1  | 1   OUTPUT kFLOAT output          33600x6         min: 0               opt: 0               Max: 0
+crowd-ds-g1  |
+crowd-ds-g1  | 0:00:00.322732497    66     0x1749a500 INFO                 nvinfer gstnvinfer_impl.cpp:343:notifyLoadModelStatus:<primary-inference> [UID 1]: Load new model:resources/ds/pgie_config_yolo26.txt sucessfully
+crowd-ds-g1  | 2026-12-01 10:18:42,647 | INFO    | MainThread       | ds_controller  | Pipeline state changed: null -> ready
+crowd-ds-g1  | 2026-12-01 10:18:42,648 | INFO    | MainThread       | ds_controller  | Pipeline state changed: ready -> paused
+crowd-ds-g1  | 2026-12-01 10:18:42,650 | INFO    | MainThread       | ds_controller  | Pipeline state changed: paused -> playing
+crowd-ds-g1  | Resetting source -1, attempts: 1
+crowd-ds-g1  | 2026-12-01 10:18:47,499 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 5 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | Resetting source -1, attempts: 1
+crowd-ds-g1  | 2026-12-01 10:18:50,503 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 8 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | [FPS] camera=san-cot-co-huong-nha-tron fps=0
+crowd-ds-g1  | [FPS] camera=san-cot-co fps=0
+crowd-ds-g1  | 2026-12-01 10:18:52,668 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | 2026-12-01 10:18:52,668 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | Resetting source -1, attempts: 2
+crowd-ds-g1  | 2026-12-01 10:18:53,505 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | Resetting source -1, attempts: 2
+crowd-ds-g1  | 2026-12-01 10:18:56,508 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | Resetting source -1, attempts: 3
+crowd-ds-g1  | 2026-12-01 10:18:59,511 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | [FPS] camera=san-cot-co-huong-nha-tron fps=0
+crowd-ds-g1  | [FPS] camera=san-cot-co fps=0
+crowd-ds-g1  | Resetting source -1, attempts: 3
+crowd-ds-g1  | 2026-12-01 10:19:02,514 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | 2026-12-01 10:19:03,509 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | Resetting source -1, attempts: 4
+crowd-ds-g1  | 2026-12-01 10:19:05,517 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | 2026-12-01 10:19:06,510 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | Resetting source -1, attempts: 4
+crowd-ds-g1  | 2026-12-01 10:19:08,520 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | Resetting source -1, attempts: 5
+crowd-ds-g1  | 2026-12-01 10:19:11,523 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | [FPS] camera=san-cot-co-huong-nha-tron fps=0
+crowd-ds-g1  | [FPS] camera=san-cot-co fps=0
+crowd-ds-g1  | Resetting source -1, attempts: 5
+crowd-ds-g1  | 2026-12-01 10:19:14,526 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | 2026-12-01 10:19:15,520 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | 2026-12-01 10:19:18,042 | WARNING | MainThread       | ds_controller  | Source 0: no frames for 35.6s (threshold=35s), forcing source recycle
+crowd-ds-g1  | 2026-12-01 10:19:18,042 | WARNING | MainThread       | ds_controller  | Source 0 (san-cot-co): removing from pipeline (reason=source idle timeout)
+crowd-ds-g1  | nvstreammux: Successfully handled EOS for source_id=0
+crowd-ds-g1  | 2026-12-01 10:19:18,043 | INFO    | MainThread       | ds_controller  | Source 0: scheduling re-add in 5s
+crowd-ds-g1  | 2026-12-01 10:19:18,043 | WARNING | MainThread       | ds_controller  | Source 1: no frames for 35.6s (threshold=35s), forcing source recycle
+crowd-ds-g1  | 2026-12-01 10:19:18,043 | WARNING | MainThread       | ds_controller  | Source 1 (san-cot-co-huong-nha-tron): removing from pipeline (reason=source idle timeout)
+crowd-ds-g1  | nvstreammux: Successfully handled EOS for source_id=1
+crowd-ds-g1  | gstnvtracker: Successfully removed stream 0.
+crowd-ds-g1  | 2026-12-01 10:19:18,043 | INFO    | MainThread       | ds_controller  | Source 1: scheduling re-add in 5s
+crowd-ds-g1  | gstnvtracker: Successfully removed stream 1.
+crowd-ds-g1  | [FPS] camera=san-cot-co fps=0
+crowd-ds-g1  | [FPS] camera=san-cot-co-huong-nha-tron fps=0
+crowd-ds-g1  | 2026-12-01 10:19:23,046 | INFO    | MainThread       | ds_controller  | Source 0 (san-cot-co): re-adding source bin
+crowd-ds-g1  | 2026-12-01 10:19:23,047 | INFO    | MainThread       | ds_controller  | Creating source bin 0 (san-cot-co) URI=rtsp://***:***@192.168.1.250:18554/c115_san-cot-co_detect
+crowd-ds-g1  | Protocol set: 0x4
+crowd-ds-g1  | 2026-12-01 10:19:23,047 | INFO    | MainThread       | ds_controller  | Source 1 (san-cot-co-huong-nha-tron): re-adding source bin
+crowd-ds-g1  | 2026-12-01 10:19:23,047 | INFO    | MainThread       | ds_controller  | Creating source bin 1 (san-cot-co-huong-nha-tron) URI=rtsp://***:***@192.168.1.250:18554/c115_san-cot-co-huong-nha-tron_detect
+crowd-ds-g1  | Protocol set: 0x4
+crowd-ds-g1  | Resetting source -1, attempts: 1
+crowd-ds-g1  | 2026-12-01 10:19:28,052 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 5 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | Resetting source -1, attempts: 1
+crowd-ds-g1  | 2026-12-01 10:19:31,055 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 8 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | [FPS] camera=san-cot-co fps=0
+crowd-ds-g1  | [FPS] camera=san-cot-co-huong-nha-tron fps=0
+crowd-ds-g1  | 2026-12-01 10:19:33,050 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | 2026-12-01 10:19:33,050 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | Resetting source -1, attempts: 2
+crowd-ds-g1  | 2026-12-01 10:19:34,058 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | Resetting source -1, attempts: 2
+crowd-ds-g1  | 2026-12-01 10:19:37,061 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | Resetting source -1, attempts: 3
+crowd-ds-g1  | 2026-12-01 10:19:40,064 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | [FPS] camera=san-cot-co-huong-nha-tron fps=0
+crowd-ds-g1  | [FPS] camera=san-cot-co fps=0
+crowd-ds-g1  | Resetting source -1, attempts: 3
+crowd-ds-g1  | 2026-12-01 10:19:43,066 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | 2026-12-01 10:19:44,063 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | Resetting source -1, attempts: 4
+crowd-ds-g1  | 2026-12-01 10:19:46,069 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)
+crowd-ds-g1  | 2026-12-01 10:19:47,064 | WARNING | MainThread       | ds_controller  | Gst warning: gst-resource-error-quark: Unhandled error (9) (../gst/rtsp/gstrtspsrc.c(7062): gst_rtspsrc_send (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1/GstRTSPSrc:src:
+crowd-ds-g1  | Bad Request (400))
+crowd-ds-g1  | Resetting source -1, attempts: 4
+crowd-ds-g1  | 2026-12-01 10:19:49,071 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-1/GstDsNvUriSrcBin:uri-decode-bin-1)
+crowd-ds-g1  | Resetting source -1, attempts: 5
+crowd-ds-g1  | 2026-12-01 10:19:52,075 | WARNING | MainThread       | ds_controller  | Gst warning: gst-stream-error-quark: No data from source since last 6 sec. Trying reconnection (1) (gstdsnvurisrcbin.cpp(1661): watch_source_status (): /GstPipeline:pipeline0/GstBin:source-bin-0/GstDsNvUriSrcBin:uri-decode-bin-0)

@@ -9,7 +9,6 @@ from typing import Optional
 from PyQt5 import QtCore
 
 from ..helpers.event_log import log_post_event, save_failed_payload
-from ..helpers.log import tlog
 from ..models import CrowdEvent, mainConfig, paramConfig
 from ..services.vms_mqtt import publish_crowd_event
 
@@ -47,7 +46,7 @@ class ThreadCrowdEvent(QtCore.QThread):
         try:
             self.events.put_nowait(event)
         except Exception:
-            tlog("event", f"Event queue full, drop event camera={event.camera_code}")
+            log.warning("Event queue full, drop event camera=%s", event.camera_code)
             if event.on_complete is not None:
                 event.on_complete(event.track_ids, False)
 
@@ -83,7 +82,7 @@ class ThreadCrowdEvent(QtCore.QThread):
                 msg,
             )
             if not ok:
-                tlog("event", f"Publish failed camera={event.camera_code}: {msg}")
+                log.warning("Publish failed camera=%s: %s", event.camera_code, msg)
                 if self._should_save_failed_payload(event.camera_code, msg):
                     fallback_payload = payload or event.build_mqtt_payload(
                         snapshot_url="",

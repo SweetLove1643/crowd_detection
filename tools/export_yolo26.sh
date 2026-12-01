@@ -87,5 +87,5 @@ echo
 echo "Xong: $OUT_DIR/$MODEL_NAME.onnx"
 echo "Kiểm tra resources/ds/pgie_config_yolo26.txt:"
 echo "  - onnx-file=models/$MODEL_NAME.onnx"
-echo "  - model-engine-file=models/$MODEL_NAME.onnx_b4_gpu0_fp16.engine"
+echo "  - model-engine-file=../../model_b4_gpu0_fp16.engine  (NvDsInferYoloCudaEngineGet ghi file ở /project)"
 echo "  - Đối chiếu gợi ý cluster-mode (2 hoặc 4) được in ở bước [4/4]."

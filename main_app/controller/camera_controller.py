@@ -5,7 +5,6 @@ from PyQt5 import QtCore
 
 from ..helpers.ds_metrics import DeepStreamMetrics
 from ..helpers.frame_slot import LatestFrameSlot
-from ..helpers.log import tlog
 from ..models import CameraConfig
 from ..threads import ThreadCrowdWorker
 
@@ -27,7 +26,6 @@ class Camera(QtCore.QObject):
     ) -> None:
         super().__init__(parent)
         self.camera_config = camera_config
-        tlog("capture", "Camera:", camera_config)
         self.thread_worker = ThreadCrowdWorker(
             self,
             camera_config=camera_config,

@@ -3,6 +3,7 @@
 Hệ thống AI phát hiện đám đông (**Crowd Detection**) chạy trên nền **NVIDIA DeepStream 8.0** (nhánh `deepstream`), chuyển đổi từ kiến trúc `FFmpeg + PyTorch + ByteTrack` cũ (`src/`) sang pipeline GPU end-to-end chuẩn hóa theo template DeepStream của team, giữ nguyên **100% giao thức tích hợp Smart VMS** (MQTT WebSocket + MinIO S3).
 
 > **Tài liệu liên quan:**
+> - [docs/DEEPSTREAM_DOCKER_GUIDE.md](docs/DEEPSTREAM_DOCKER_GUIDE.md): Hướng dẫn đọc-hiểu toàn bộ hệ thống DeepStream & Docker từng bước dành cho người mới.
 > - [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md): Kiến trúc chi tiết, giải thuật phân cụm 2.5D & `CrowdPersistence`, cách đọc log `Pipeline perf`, bảng tinh chỉnh độ nhạy / VRAM / độ trễ.
 > - [AI_MODULES_MQTT.md](AI_MODULES_MQTT.md): Giao thức MQTT Smart VMS, hợp đồng payload `CROWD_DETECTION`, và hướng dẫn upload ảnh trực tiếp MinIO S3 (`PutObject`).
 
@@ -110,6 +111,7 @@ crowded_detection/
 ├── build.sh                                 # Build binary Nuitka trong container (tuỳ chọn)
 ├── ruff.toml                                # Quy tắc lint Python
 ├── docs/
+│   ├── DEEPSTREAM_DOCKER_GUIDE.md           # Lộ trình đọc-hiểu DeepStream & Docker 7 bước cho người mới
 │   ├── TECHNICAL_GUIDE.md                   # Kiến trúc chi tiết, thuật toán 2.5D, cách đọc log & tuning
 │   ├── build-nuitka.md                      # Hướng dẫn đóng gói binary
 │   └── systemd-fps-tracer.md                # Hướng dẫn chạy check_fps.py dạng systemd service
@@ -246,6 +248,24 @@ tools/export_yolo26.sh /duong/dan/toi/24_nov.pt 1280
 > - Nếu in ra **`end2end=False`** (giống `final.pt`/`final2.pt`): model xuất tensor thô cần NMS ngoài → giữ nguyên **`cluster-mode=2`** trong [resources/ds/pgie_config_yolo26.txt](resources/ds/pgie_config_yolo26.txt).
 > - Nếu in ra **`end2end=True`** (kiến trúc NMS-free mặc định của một số bản YOLO26): model đã tự lọc NMS bên trong mạng → **bắt buộc đổi sang `cluster-mode=4`** trong [resources/ds/pgie_config_yolo26.txt](resources/ds/pgie_config_yolo26.txt) để DeepStream không chạy NMS chồng lên lần nữa.
 
+#### Thay model `.pt` mới (sau này khi nâng cấp trọng số)
+Khi có file trọng số mới (ví dụ `model_moi.pt`), thực hiện đủ 5 bước sau:
+1. Chép `model_moi.pt` vào `resources/ds/models/` (hoặc `resources/runs/train/weights/`).
+2. Export sang ONNX:
+   ```bash
+   tools/export_yolo26.sh model_moi 1280
+   ```
+   Kiểm tra dòng `[HINT]` in ra (`end2end=False` → `cluster-mode=2`, `end2end=True` → `cluster-mode=4`).
+3. Mở [resources/ds/pgie_config_yolo26.txt](resources/ds/pgie_config_yolo26.txt), sửa `onnx-file=models/model_moi.onnx` (và `cluster-mode` nếu khác model cũ).
+4. **Bắt buộc xóa file `.engine` cũ** trước khi chạy lại (nếu không, DeepStream sẽ nạp lại engine của model cũ):
+   ```bash
+   rm -f model_b*_gpu*.engine
+   ```
+5. Khởi động lại container để DeepStream tự build engine mới 1 lần rồi cache tại `/project/model_b4_gpu0_fp16.engine`:
+   ```bash
+   docker compose restart crowd-ds-g1
+   ```
+
 ---
 
 ### 3.4. Bước 2 — Build thư viện parser YOLO C++/CUDA (1 lần cho mỗi image)
@@ -299,7 +319,7 @@ docker compose logs -f crowd-ds-g1
 ```
 
 **Cơ chế vận hành:**
-1. Lần chạy đầu tiên, DeepStream tự biên dịch `24_nov.onnx` sang `resources/ds/models/24_nov.onnx_b4_gpu0_fp16.engine` (mất khoảng 2–5 phút trên RTX A400; từ lần sau khởi động chỉ vài giây).
+1. Lần chạy đầu tiên, DeepStream tự biên dịch `24_nov.onnx` sang `/project/model_b4_gpu0_fp16.engine` (mất vài phút trên RTX A400; từ lần sau khởi động nạp lại trong ~2 giây).
 2. Container giữ pipeline sẵn sàng và kết nối MQTT WebSocket tới `smart_vms/cameras/zone/{ZONE_ID}` (**không** gửi `getdevice`).
 3. Ngay khi nhận retained message (hoặc khi admin bật/tắt/đổi URL camera trên Web VMS), `MainController` tự cấp/thu hồi slot `0..max_batch_size-1` và **thêm/gỡ nóng camera vào pipeline đang chạy** mà không làm gián đoạn các camera còn lại.
 4. Khi phát hiện cụm `>= 5` người đứng gần nhau liên tục `>= 30s`, `ThreadCrowdWorker` vẽ khung đỏ lên bản copy của frame RGBA, nén JPEG và đẩy sang `ThreadCrowdEvent` để upload lên MinIO S3 rồi publish lên `smart_vms/ai_events/CROWD_DETECTION` (QoS 1).

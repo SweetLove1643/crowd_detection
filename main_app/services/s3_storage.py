@@ -113,9 +113,3 @@ def upload_snapshot_detailed(
     except Exception as exc:
         log.exception("Upload ảnh MinIO S3 lỗi camera=%s", camera_id)
         return None, f"S3 exception: {exc!r}", False
-
-
-def upload_snapshot(jpg: bytes, camera_id: str, category: str = "crowd") -> Optional[str]:
-    """Upload JPEG lên MinIO S3, trả về object_key hoặc None nếu lỗi."""
-    object_key, _, _ = upload_snapshot_detailed(jpg, camera_id, category=category)
-    return object_key

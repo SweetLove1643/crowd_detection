@@ -29,6 +29,7 @@ resources/debug_videos/
 
 # Tài liệu nội bộ lớn không cần commit
 AI_MODULES_MQTT.md
+docs/DEEPSTREAM_DOCKER_GUIDE.md
 
 # Model / engine (tải + export theo README, không commit)
 resources/ds/models/*

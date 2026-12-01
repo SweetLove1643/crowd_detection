@@ -1,4 +1,5 @@
 """Điểm vào ứng dụng DeepStream Crowd Detection."""
+import logging
 import signal
 import sys
 
@@ -11,7 +12,7 @@ if __name__ == "__main__":
     main_controller = MainController()
 
     def _handle_signal(signum, _frame):
-        print(f"Received signal {signum}, stopping pipeline...")
+        logging.getLogger("main").info("Received signal %s, stopping pipeline...", signum)
         main_controller.request_stop()
 
     signal.signal(signal.SIGINT, _handle_signal)

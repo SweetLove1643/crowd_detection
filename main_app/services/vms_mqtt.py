@@ -51,6 +51,7 @@ class CameraManager:
         self._lock = threading.Lock()
         self._cameras: dict[str, VmsCamera] = {}
         self._running: dict[str, VmsCamera] = {}
+        self._initialized = False
         self.on_start = on_start
         self.on_stop = on_stop
 
@@ -93,7 +94,7 @@ class CameraManager:
 
         with self._lock:
             self._cameras = enabled
-        log.info("Camera bật module %s: %s", target_module, list(enabled))
+        log.debug("Camera bật module %s: %s", target_module, list(enabled))
         self._reconcile()
 
     def _reconcile(self) -> None:
@@ -135,14 +136,23 @@ class CameraManager:
         with self._lock:
             running_snapshot = sorted(self._running)
             cameras_snapshot = sorted(self._cameras)
+            changed = bool(start_codes or stop_codes or not self._initialized)
+            self._initialized = True
 
-        log.info(
-            "RECONCILE cameras=%s running=%s start=%s stop=%s",
-            cameras_snapshot,
-            running_snapshot,
-            start_codes,
-            stop_codes,
-        )
+        if changed:
+            log.info(
+                "RECONCILE cameras=%s running=%s start=%s stop=%s",
+                cameras_snapshot,
+                running_snapshot,
+                start_codes,
+                stop_codes,
+            )
+        else:
+            log.debug(
+                "RECONCILE unchanged cameras=%s running=%s",
+                cameras_snapshot,
+                running_snapshot,
+            )
 
 
 def publish_bbox(
@@ -311,7 +321,12 @@ class VmsMqttService:
 
         def on_message(client, userdata, msg):
             try:
-                log.info(
+                log_fn = (
+                    log.info
+                    if (msg.retain or msg.topic != self.topic_cameras)
+                    else log.debug
+                )
+                log_fn(
                     "MQTT topic=%s qos=%s retained=%s bytes=%d",
                     msg.topic,
                     msg.qos,
