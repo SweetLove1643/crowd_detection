@@ -1,0 +1,79 @@
+# Tham số pipeline DeepStream + thuật toán phát hiện đám đông (Single Source of Truth).
+
+model:
+  # Class giữ lại ở phía Python (YOLO26 custom 1 class: 0=person)
+  class_ids: [0]
+  # Ngưỡng tin cậy tối thiểu để tính là người (giữ nguyên YOLO_MODEL_CONF=0.7)
+  min_confidence: 0.7
+
+streammux:
+  # Tối ưu cho RTX A400 4GB VRAM + model YOLO26 train ở imgsz=1280:
+  # Giữ độ phân giải chuẩn 1280x720 (tỉ lệ 16:9 chuẩn camera CCTV, hợp imgsz=1280)
+  width: 1280
+  height: 720
+  # Số camera tối đa đồng thời trên 1 GPU (cố định để không phải build lại .engine khi hot-add/remove)
+  # Có thể ghi đè qua biến môi trường MAX_BATCH_SIZE
+  batch_size: 4
+  buffer_pool_size: 4
+  batched_push_timeout: 33000
+  sync_inputs: false
+  attach_sys_ts: true
+  config_file_path: resources/ds/pgie_config_yolo26.txt
+
+tracker:
+  tracker_width: 640
+  tracker_height: 384
+  gpu_id: 0
+  ll_lib_file: /opt/nvidia/deepstream/deepstream/lib/libnvds_nvmultiobjecttracker.so
+  # Mặc định dùng NvDCF tối ưu VRAM (featureImgSizeLevel=1).
+  # Nếu chạy nhiều camera vượt 4GB VRAM, đổi sang: resources/ds/config_tracker_IOU.yml
+  ll_config_file: resources/ds/config_tracker_NvDCF_perf.yml
+
+reconnect:
+  interval: 5          # giây giữa các lần nvurisrcbin thử kết nối lại RTSP
+  attempts: 5          # số lần thử trước khi gỡ source khỏi pipeline
+  drop_on_latency: true
+  rtsp_latency_ms: 50 # giảm jitterbuffer rtspsrc từ mặc định 2000ms xuống 100ms (chống dồn buffer)
+  low_latency_mode: false  # bật true nếu camera chỉ dùng I/P-frame (không B-frame)
+  readd_delay: 5       # giây chờ trước khi thêm lại source đã bị gỡ
+  rtsp_tcp: true       # ép RTP over TCP (select-rtp-protocol=4), chống vỡ hình H.265/POC
+  num_extra_surfaces: 1
+
+proximity:
+  alpha: 2.0           # hệ số khoảng cách đứng gần (alpha * chiều dài cơ thể TB)
+  y_scale: 1.2         # hệ số bù phối cảnh nén trục Y
+  length_mode: max     # max | height
+
+crowd:
+  min_persons: 5                         # NUMBER_PERSON_IS_CROWDED
+  persistence_seconds: 30.0              # CROWD_PERSISTENCE_SECONDS
+  track_grace_seconds: 3.5               # CROWD_TRACK_GRACE_SECONDS
+  spatial_iou_threshold: 0.25            # CROWD_SPATIAL_IOU_THRESHOLD
+  center_distance_ratio: 0.8             # CROWD_CENTER_DISTANCE_RATIO
+  event_repeat_interval_seconds: 180.0   # CROWD_EVENT_REPEAT_INTERVAL_SECONDS
+  event_retry_delay_seconds: 5.0         # CROWD_EVENT_RETRY_DELAY_S
+  bbox_padding_percent: 10.0             # CROWD_BBOX_PADDING_PERCENT
+  severity_medium_min_persons: 5         # CROWD_SEVERITY_MEDIUM_MIN_PERSONS
+  severity_high_min_persons: 10          # CROWD_SEVERITY_HIGH_MIN_PERSONS
+
+bbox:
+  publish_all_person: true               # PUBLISH_ALL_PERSON_BBOX
+  hold_seconds: 3.0                      # CROWD_BBOX_HOLD_SECONDS
+  smoothing_alpha: 0.25                  # CROWD_BBOX_SMOOTHING_ALPHA
+  # Giới hạn tần suất gửi MQTT BBox QoS 0 (Hz/cam). Web VMS timeout 0.35s nên 10Hz là rất mượt và nhẹ broker.
+  # Đặt 0 để gửi mọi frame không giới hạn.
+  publish_max_fps: 10.0
+  # Bỏ qua frame đã tồn đọng quá ngưỡng này (giây) để tránh vẽ bbox trễ pha; 0 = tắt
+  max_frame_age_seconds: 0.35
+
+debug:
+  video_enabled: false
+  frame_save_enabled: false
+  video_fps: 10.0
+  frame_save_interval_seconds: 5.0
+  max_saved_frames: 500
+  max_saved_videos: 10
+  performance_log_interval_seconds: 5.0
+  cluster_log_interval_seconds: 1.0
+  # Đo thời gian từng công đoạn DeepStream (read_gap, decode, mux, q_pgie, infer, track, conv, copy)
+  ds_metrics_enabled: true

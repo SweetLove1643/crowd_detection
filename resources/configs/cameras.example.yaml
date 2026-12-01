@@ -1,0 +1,18 @@
+# Mẫu danh sách camera tĩnh khi chạy chế độ CAMERA_SOURCE=file (giá trị để trống).
+# Copy thành cameras.yaml rồi điền thông tin thật:
+#   cp resources/configs/cameras.example.yaml resources/configs/cameras.yaml
+#
+# Ý nghĩa từng trường:
+#   id    : UUID hoặc mã định danh camera (dùng cho S3 key / MQTT payload)
+#   code  : mã camera hiển thị & topic BBox (nếu trống sẽ lấy bằng id)
+#   name  : tên dễ đọc
+#   rtsp  : rtsp://user:pass@ip:port/path hoặc file:///project/resources/recordings/<file>.mp4
+#   group : tuỳ chọn, để lọc theo CAMERA_GROUP
+#   roi   : tuỳ chọn, polygon [[x,y],...] theo toạ độ streammux 1280x720
+cameras:
+  - id: ""
+    code: ""
+    name: ""
+    rtsp: ""
+    group: ""
+    roi: []

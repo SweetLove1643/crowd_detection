@@ -1,0 +1,47 @@
+# nvinfer config cho YOLO26 custom (1 class: person, imgsz=1280) - định dạng DeepStream-Yolo.
+# Đường dẫn tương đối tính từ thư mục chứa file này (resources/ds/).
+[property]
+gpu-id=0
+net-scale-factor=0.0039215697906911373
+model-color-format=0
+
+# ONNX tạo bằng: tools/export_yolo26.sh 24_nov 1280
+onnx-file=models/24_nov.onnx
+# Engine TensorRT: NvDsInferYoloCudaEngineGet ghi file model_b<batch>_gpu<id>_<fp16|fp32>.engine
+# tại thư mục làm việc (/project) khi chạy trong DeepStream-Yolo. Trỏ trực tiếp vào file này để không
+# bị rebuild lại engine (2-5 phút) mỗi lần khởi động lại container.
+model-engine-file=../../model_b4_gpu0_fp16.engine
+labelfile-path=labels.txt
+
+# Cố định batch-size bằng max_batch_size (streammux.batch_size) để hot-add/remove camera không phải rebuild engine.
+batch-size=4
+
+# Giới hạn workspace TensorRT (MB) an toàn cho RTX A400 4GB VRAM
+workspace-size=512
+
+# 0=FP32, 1=INT8, 2=FP16 (bắt buộc FP16 cho RTX A400 4GB)
+network-mode=2
+num-detected-classes=1
+
+# interval=0: detect mọi frame. Tăng lên 1 (cách 1 frame) nếu chạy nhiều camera vượt tải RTX A400 4GB
+interval=0
+gie-unique-id=1
+process-mode=1
+network-type=0
+
+# QUAN TRỌNG CHO YOLO26:
+#   - Nếu checkpoint .pt có end2end=False (cần NMS ngoài): giữ cluster-mode=2
+#   - Nếu checkpoint .pt có end2end=True (NMS-free): đổi sang cluster-mode=4
+cluster-mode=2
+maintain-aspect-ratio=1
+symmetric-padding=1
+
+parse-bbox-func-name=NvDsInferParseYolo
+custom-lib-path=nvdsinfer_custom_impl_Yolo/libnvdsinfer_custom_impl_Yolo.so
+engine-create-func-name=NvDsInferYoloCudaEngineGet
+
+[class-attrs-all]
+nms-iou-threshold=0.55
+# Để pre-cluster-threshold=0.5 cho tracker bám tốt hơn trong đám đông; Python lọc lại >= 0.7 (param_config.yaml)
+pre-cluster-threshold=0.5
+topk=300
