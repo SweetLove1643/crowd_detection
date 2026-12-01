@@ -1,10 +1,12 @@
 """Đọc danh sách camera tĩnh từ file YAML khi chạy chế độ CAMERA_SOURCE=file."""
+import logging
 from typing import List
 
 import yaml
 
-from ..helpers.log import tlog
 from ..models import CameraConfig, mainConfig
+
+log = logging.getLogger("camera_source")
 
 
 def load_cameras_from_file(path: str | None = None) -> List[CameraConfig]:
@@ -25,12 +27,9 @@ def load_cameras_from_file(path: str | None = None) -> List[CameraConfig]:
         if code_filter and camera.code not in code_filter:
             continue
         if not camera.id or not camera.rtsp:
-            tlog("capture", f"Skip camera without id/rtsp: {item.get('id') or item.get('name')}")
+            log.warning("Skip camera without id/rtsp: %s", item.get("id") or item.get("name"))
             continue
         cameras.append(camera)
 
-    tlog(
-        "capture",
-        f"Loaded {len(cameras)} cameras (source=file, group={group or '*'})",
-    )
+    log.info("Loaded %d cameras (source=file, group=%s)", len(cameras), group or "*")
     return cameras

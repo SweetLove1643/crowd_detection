@@ -1,3 +1,5 @@
+import logging
+
 import gi
 gi.require_version('Gst', '1.0')
 from gi.repository import Gst
@@ -6,6 +8,7 @@ import pyds
 from ..helpers.utils import load_labels
 from ..models import mainConfig
 
+logger = logging.getLogger("stream_controller")
 LABELS = load_labels()
 
 
@@ -42,10 +45,10 @@ class StreamOutputManager:
 
     def setup(self):
         if not self.stream_enabled:
-            print("Stream output disabled")
+            logger.info("Stream output disabled")
             return
         for camera in self.active_cameras:
-            print(f"Media server publish target: {self._build_stream_url(camera)}")
+            logger.info("Media server publish target: %s", self._build_stream_url(camera))
 
     def attach_camera_branches(self):
         if not self.requires_stream_branch:
@@ -68,7 +71,7 @@ class StreamOutputManager:
         if camera is not None:
             camera.stream_enabled = bool(enabled)
         label = camera.code if camera is not None else source_id
-        print(f"Source {source_id} ({label}): stream {'enabled' if enabled else 'disabled'}")
+        logger.info("Source %s (%s): stream %s", source_id, label, "enabled" if enabled else "disabled")
         return True
 
     def _build_stream_url(self, camera) -> str:
@@ -131,7 +134,7 @@ class StreamOutputManager:
             conv_postosd, capsfilter, enc, parse, identity, queue_mux, mux, sink,
         ]
         if any(elem is None for elem in elements):
-            print(f"Unable to create media-server branch elements for source {source_id}")
+            logger.error("Unable to create media-server branch elements for source %s", source_id)
             return None
 
         queue_stream.set_property("max-size-buffers", 4)
@@ -177,7 +180,7 @@ class StreamOutputManager:
         valve.set_property("drop", initial_drop)
         stream_url = self._build_stream_url(camera)
         if not stream_url:
-            print(f"Missing stream URL info for source {source_id}")
+            logger.warning("Missing stream URL info for source %s", source_id)
             return None
         sink.set_property("location", stream_url)
 
@@ -228,13 +231,13 @@ class StreamOutputManager:
 
         tee_pad_stream = tee.request_pad(tee.get_pad_template("src_%u"), None, None)
         if tee_pad_stream is None:
-            print(f"Unable to request tee pad for source {source_id}")
+            logger.error("Unable to request tee pad for source %s", source_id)
             return None
         if tee_pad_stream.link(valve.get_static_pad("sink")) != Gst.PadLinkReturn.OK:
-            print(f"Failed to link tee pad to valve for source {source_id}")
+            logger.error("Failed to link tee pad to valve for source %s", source_id)
             return None
         if not valve.link(queue_stream):
-            print(f"Failed to link valve to queue for source {source_id}")
+            logger.error("Failed to link valve to queue for source %s", source_id)
             return None
 
         queue_stream.get_static_pad("sink").add_probe(Gst.PadProbeType.BUFFER, _label_probe, None)
@@ -247,21 +250,21 @@ class StreamOutputManager:
         capsfilter.link(enc)
         enc.link(parse)
         if not parse.link(identity):
-            print(f"Failed to link parse to identity for source {source_id}")
+            logger.error("Failed to link parse to identity for source %s", source_id)
             return None
         if not identity.link(queue_mux):
-            print(f"Failed to link identity to queue_mux for source {source_id}")
+            logger.error("Failed to link identity to queue_mux for source %s", source_id)
             return None
 
         sink_pad = self._request_mux_video_pad(mux)
         if sink_pad is None:
-            print(f"Unable to request flvmux pad for source {source_id}")
+            logger.error("Unable to request flvmux pad for source %s", source_id)
             return None
         if queue_mux.get_static_pad("src").link(sink_pad) != Gst.PadLinkReturn.OK:
-            print(f"Failed to link queue_mux to flvmux for source {source_id}")
+            logger.error("Failed to link queue_mux to flvmux for source %s", source_id)
             return None
         if not mux.link(sink):
-            print(f"Failed to link flvmux to rtmpsink for source {source_id}")
+            logger.error("Failed to link flvmux to rtmpsink for source %s", source_id)
             return None
 
         self._stream_branches[source_id] = {
@@ -291,24 +294,25 @@ class StreamOutputManager:
         if src_pad is None:
             src_pad = self.demux.request_pad_simple(f"src_{source_id}")
         if src_pad is None:
-            print(f"Unable to request demux pad for source {source_id}")
+            logger.error("Unable to request demux pad for source %s", source_id)
             return
         self._demux_src_pads[source_id] = src_pad
         sink_pad = tee.get_static_pad("sink")
         if src_pad.link(sink_pad) != Gst.PadLinkReturn.OK:
-            print(f"Failed to link demux pad for source {source_id}")
+            logger.error("Failed to link demux pad for source %s", source_id)
         else:
             self._stream_branches[source_id]["demux_src_pad"] = src_pad
             self._stream_branches[source_id]["tee_sink_pad"] = sink_pad
             for element in self._stream_branches[source_id].get("managed_elements", []):
                 sync_result = element.sync_state_with_parent()
                 if sync_result == Gst.StateChangeReturn.FAILURE:
-                    print(
-                        f"Failed to sync {element.get_name()} with parent "
-                        f"for source {source_id}"
+                    logger.warning(
+                        "Failed to sync %s with parent for source %s",
+                        element.get_name(),
+                        source_id,
                     )
             self.pipeline.sync_children_states()
-            print(f"Linked demux pad for source {source_id}")
+            logger.info("Linked demux pad for source %s", source_id)
 
     def _remove_camera_branch(self, source_id: int):
         branch = self._stream_branches.get(source_id)
@@ -349,6 +353,3 @@ class StreamOutputManager:
                 pass
 
         self._stream_branches.pop(source_id, None)
-
-
-RtspOutputManager = StreamOutputManager
