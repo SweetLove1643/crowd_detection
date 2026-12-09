@@ -1,0 +1,15 @@
+# Đảm bảo deepstream đã commit hết
+git status
+
+# Làm với main
+git checkout main
+git read-tree -u --reset deepstream
+git commit -m "Sync code from deepstream"
+
+# Làm với master
+git checkout master
+git read-tree -u --reset deepstream
+git commit -m "Sync code from deepstream"
+
+# Quay lại
+git checkout deepstream
