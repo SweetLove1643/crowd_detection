@@ -4,7 +4,7 @@
 #   tools/export_yolo26.sh [24_nov|final2|path/to/model.pt|yolo26s] [imgsz]
 #
 # Ví dụ:
-#   tools/export_yolo26.sh 24_nov 1280
+#   tools/export_yolo26.sh 10_Dec 1280
 #   tools/export_yolo26.sh resources/runs/train/weights/final2.pt 1280
 #
 # Kết quả: resources/ds/models/<model>.onnx  (batch động / --dynamic)

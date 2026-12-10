@@ -9,10 +9,8 @@ model:
 streammux:
   # Tối ưu cho RTX A400 4GB VRAM + model YOLO26 train ở imgsz=1280:
   # Giữ độ phân giải chuẩn 1280x720 (tỉ lệ 16:9 chuẩn camera CCTV, hợp imgsz=1280)
-  width: 1920
-  height: 1080
-  # width: 1280
-  # height: 720
+  width: 1280
+  height: 720
   # Số camera tối đa đồng thời trên 1 GPU (cố định để không phải build lại .engine khi hot-add/remove)
   # Có thể ghi đè qua biến môi trường MAX_BATCH_SIZE
   batch_size: 4
@@ -34,8 +32,8 @@ tracker:
 reconnect:
   interval: 5          # giây giữa các lần nvurisrcbin thử kết nối lại RTSP
   attempts: 5          # số lần thử trước khi gỡ source khỏi pipeline
-  drop_on_latency: false
-  rtsp_latency_ms: 200 # giảm jitterbuffer rtspsrc từ mặc định 2000ms xuống 100ms (chống dồn buffer)
+  drop_on_latency: true
+  rtsp_latency_ms: 50 # giảm jitterbuffer rtspsrc từ mặc định 2000ms xuống 100ms (chống dồn buffer)
   low_latency_mode: false  # bật true nếu camera chỉ dùng I/P-frame (không B-frame)
   readd_delay: 5       # giây chờ trước khi thêm lại source đã bị gỡ
   rtsp_tcp: true       # ép RTP over TCP (select-rtp-protocol=4), chống vỡ hình H.265/POC
@@ -48,7 +46,7 @@ proximity:
 
 crowd:
   min_persons: 5                         # NUMBER_PERSON_IS_CROWDED
-  persistence_seconds: 300.0              # CROWD_PERSISTENCE_SECONDS
+  persistence_seconds: 300.0             # CROWD_PERSISTENCE_SECONDS
   track_grace_seconds: 3.5               # CROWD_TRACK_GRACE_SECONDS
   spatial_iou_threshold: 0.25            # CROWD_SPATIAL_IOU_THRESHOLD
   center_distance_ratio: 0.8             # CROWD_CENTER_DISTANCE_RATIO
@@ -73,10 +71,10 @@ bbox:
 
 debug:
   video_enabled: false
-  frame_save_enabled: true
+  frame_save_enabled: false
   video_fps: 10.0
-  frame_save_interval_seconds: 10.0
-  max_saved_frames: 5000
+  frame_save_interval_seconds: 5.0
+  max_saved_frames: 500
   max_saved_videos: 10
   performance_log_interval_seconds: 5.0
   cluster_log_interval_seconds: 1.0
