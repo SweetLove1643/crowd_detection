@@ -57,10 +57,13 @@ crowd:
   bbox_padding_percent: 10.0             # CROWD_BBOX_PADDING_PERCENT
   severity_medium_min_persons: 5         # CROWD_SEVERITY_MEDIUM_MIN_PERSONS
   severity_high_min_persons: 10          # CROWD_SEVERITY_HIGH_MIN_PERSONS
+  overlap_merge_iou: 0.45                # Gộp 2 cụm thành 1 bbox nếu IoU >= ngưỡng này
+  overlap_merge_containment: 0.60        # Gộp 2 cụm thành 1 bbox nếu phần giao >= 60% diện tích box nhỏ hơn
 
 bbox:
   publish_all_person: true               # PUBLISH_ALL_PERSON_BBOX
   hold_seconds: 1.0                      # CROWD_BBOX_HOLD_SECONDS
+  min_display_seconds: 1.5               # Chỉ hiện khung đỏ trên VMS sau khi duy trì liên tục đủ số giây này
   smoothing_alpha: 0.25                  # CROWD_BBOX_SMOOTHING_ALPHA
   # Giới hạn tần suất gửi MQTT BBox QoS 0 (Hz/cam). Web VMS timeout 0.35s nên 10Hz là rất mượt và nhẹ broker.
   # Đặt 0 để gửi mọi frame không giới hạn.

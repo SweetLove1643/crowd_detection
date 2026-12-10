@@ -145,6 +145,7 @@ class TestCrowdPersistence(unittest.TestCase):
             smoothing_alpha=0.5,
             repeat_interval_s=20.0,
             retry_delay_s=3.0,
+            min_display_s=0.0,
         )
         dets = self._make_dets(5)
         clusters = [[0, 1, 2, 3, 4]]

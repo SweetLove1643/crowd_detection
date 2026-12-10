@@ -66,6 +66,8 @@ class CrowdConfig:
     bbox_padding_percent: float
     severity_medium_min_persons: int
     severity_high_min_persons: int
+    overlap_merge_iou: float = 0.45
+    overlap_merge_containment: float = 0.60
 
 
 @dataclass
@@ -75,6 +77,7 @@ class BBoxConfig:
     smoothing_alpha: float
     publish_max_fps: float = 10.0
     max_frame_age_seconds: float = 0.40
+    min_display_seconds: float = 1.5
 
 
 @dataclass
@@ -129,8 +132,14 @@ def validate_param_config(cfg: ParamConfig) -> None:
         raise ValueError("crowd.bbox_padding_percent must not be negative")
     if not 0 < cfg.crowd.severity_medium_min_persons < cfg.crowd.severity_high_min_persons:
         raise ValueError("Require 0 < severity_medium_min_persons < severity_high_min_persons")
+    if not 0.0 <= cfg.crowd.overlap_merge_iou <= 1.0:
+        raise ValueError("crowd.overlap_merge_iou must be in [0, 1]")
+    if not 0.0 <= cfg.crowd.overlap_merge_containment <= 1.0:
+        raise ValueError("crowd.overlap_merge_containment must be in [0, 1]")
     if cfg.bbox.hold_seconds < 0:
         raise ValueError("bbox.hold_seconds must not be negative")
+    if cfg.bbox.min_display_seconds < 0:
+        raise ValueError("bbox.min_display_seconds must not be negative")
     if not 0.0 < cfg.bbox.smoothing_alpha <= 1.0:
         raise ValueError("bbox.smoothing_alpha must be in (0, 1]")
     if cfg.bbox.publish_max_fps < 0:
