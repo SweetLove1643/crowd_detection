@@ -20,4 +20,4 @@ if __name__ == "__main__":
         signal.signal(signal.SIGTERM, _handle_signal)
 
     main_controller.start_pipeline()
-    sys.exit(0)
+    sys.exit(1 if main_controller.ds_controller.fatal_error else 0)

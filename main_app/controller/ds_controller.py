@@ -22,7 +22,7 @@ import re
 import threading
 import time
 from queue import Queue
-from typing import Dict, List, Optional, Union
+from typing import Callable, Dict, List, Optional, Union
 
 import gi
 gi.require_version('Gst', '1.0')
@@ -124,6 +124,8 @@ class DeepStreamPipeline(QObject):
         self.bus_loop = None
         self._loop_running = False
         self._stop_requested = False
+        self._state_lock = threading.Lock()
+        self.fatal_error = False
 
         self._class_ids = set(paramConfig.model.class_ids)
         self._min_confidence = float(paramConfig.model.min_confidence)
@@ -230,6 +232,21 @@ class DeepStreamPipeline(QObject):
             self._remove_source_with_policy(
                 source_id, "source idle timeout", schedule_readd=True
             )
+        for source_id, camera in list(self.camera_by_index.items()):
+            if (
+                source_id in self.source_bins
+                or source_id in self.source_readd_timers
+                or self.source_status.get(source_id) in {"removing", "offline"}
+                or not self._is_valid_uri(camera.rtsp)
+            ):
+                continue
+            logger.warning(
+                "Source %s (%s): registered without active source bin or re-add timer, scheduling recovery",
+                source_id,
+                camera.code,
+            )
+            self.source_status[source_id] = "waiting_readd"
+            self._schedule_source_readd(source_id)
         return True
 
     def _set_camera_live_flag(self, source_id: int, is_live: bool) -> None:
@@ -394,16 +411,17 @@ class DeepStreamPipeline(QObject):
                 done.set()
             return False
 
-        if self._loop_running:
-            GLib.idle_add(_do_add)
-            done.wait(timeout=30.0)
-            return result["ok"]
+        with self._state_lock:
+            if not self._loop_running:
+                self.camera_by_index[camera.index] = camera
+                self.dict_queue[camera.index] = queue_ref
+                if camera not in self.cameras:
+                    self.cameras.append(camera)
+                return True
 
-        self.camera_by_index[camera.index] = camera
-        self.dict_queue[camera.index] = queue_ref
-        if camera not in self.cameras:
-            self.cameras.append(camera)
-        return True
+        GLib.idle_add(_do_add)
+        done.wait(timeout=30.0)
+        return result["ok"]
 
     def request_remove_camera(self, source_id: int, reason: str = "stopped by VMS") -> bool:
         """Gỡ nóng camera khỏi pipeline đang chạy (thread-safe qua GLib.idle_add)."""
@@ -429,14 +447,16 @@ class DeepStreamPipeline(QObject):
                 done.set()
             return False
 
-        if self._loop_running:
-            GLib.idle_add(_do_remove)
-            done.wait(timeout=10.0)
-            return result["ok"]
+        with self._state_lock:
+            if not self._loop_running:
+                self.camera_by_index.pop(source_id, None)
+                self.dict_queue.pop(source_id, None)
+                self.cameras = [c for c in self.cameras if c.index != source_id]
+                return True
 
-        self.camera_by_index.pop(source_id, None)
-        self.dict_queue.pop(source_id, None)
-        return True
+        GLib.idle_add(_do_remove)
+        done.wait(timeout=10.0)
+        return result["ok"]
 
     def _handle_source_error(self, source_id: int, error_message: str, debug_message: str) -> None:
         status = self.source_status.get(source_id)
@@ -599,12 +619,27 @@ class DeepStreamPipeline(QObject):
         elif t == Gst.MessageType.ERROR:
             err, debug = message.parse_error()
             source_id, origin = self._classify_element(message.src)
-            if origin == "source" and self._is_source_message(source_id):
-                self._handle_source_error(source_id, str(err), debug or "")
-            elif origin == "stream" and source_id in self.camera_by_index:
-                self._handle_stream_branch_error(source_id, str(err), debug or "")
+            if origin == "source":
+                if self._is_source_message(source_id):
+                    self._handle_source_error(source_id, str(err), debug or "")
+                else:
+                    logger.debug("Ignoring late source error for removed slot=%s: %s", source_id, err)
+            elif origin == "stream":
+                if source_id in self.camera_by_index:
+                    self._handle_stream_branch_error(source_id, str(err), debug or "")
+                else:
+                    logger.debug("Ignoring late stream error for removed slot=%s: %s", source_id, err)
             else:
-                logger.error("Gst error: %s (%s)", err, debug)
+                src_name = (
+                    message.src.get_name()
+                    if message.src is not None and hasattr(message.src, "get_name")
+                    else "unknown"
+                )
+                logger.error("Gst core error (%s): %s (%s)", src_name, err, debug)
+                if not self._stop_requested:
+                    self.fatal_error = True
+                    logger.error("Fatal core pipeline error; quitting main loop for clean restart")
+                    loop.quit()
         elif t == Gst.MessageType.STATE_CHANGED:
             if message.src == self.pipeline:
                 old_state, new_state, _ = message.parse_state_changed()
@@ -748,7 +783,9 @@ class DeepStreamPipeline(QObject):
         if not self.pipeline:
             return False
 
-        self.active_cameras = [c for c in self.cameras if self._is_valid_uri(c.rtsp)]
+        with self._state_lock:
+            initial_cameras = list(self.cameras)
+        self.active_cameras = [c for c in initial_cameras if self._is_valid_uri(c.rtsp)]
         self.number_sources = len(self.active_cameras)
         self.stream_output = StreamOutputManager(self.pipeline, None, self.active_cameras)
 
@@ -895,7 +932,8 @@ class DeepStreamPipeline(QObject):
         if self.bus_loop is not None and self._loop_running:
             GLib.idle_add(self.bus_loop.quit)
 
-    def run(self) -> None:
+    def run(self, on_ready: Optional[Callable[[], None]] = None) -> None:
+        self.fatal_error = False
         if not self.build_pipeline():
             return
 
@@ -924,22 +962,55 @@ class DeepStreamPipeline(QObject):
                 if p is not None:
                     p.add_probe(Gst.PadProbeType.BUFFER, self._make_batch_stage_probe(fn), None)
 
-        if self.active_cameras or self.camera_by_index:
+        if self.source_bins:
             logger.info("Starting pipeline (PLAYING)...")
             self.pipeline.set_state(Gst.State.PLAYING)
         else:
             logger.info("Pipeline initialized (waiting for dynamic cameras via Smart VMS MQTT)...")
             self.pipeline.set_state(Gst.State.READY)
 
+        with self._state_lock:
+            self._loop_running = True
+            pending_cameras = [
+                cam
+                for sid, cam in sorted(self.camera_by_index.items())
+                if sid not in self.source_bins and self._is_valid_uri(cam.rtsp)
+            ]
+
+        if pending_cameras:
+            for cam in pending_cameras:
+                logger.info(
+                    "Attaching camera queued during pipeline startup: slot=%d code=%s",
+                    cam.index,
+                    cam.code,
+                )
+                if not self._attach_source_bin(cam.index, cam):
+                    self.source_status[cam.index] = "waiting_readd"
+                    self._schedule_source_readd(cam.index)
+            self.number_sources = len(self.source_bins)
+            logger.info("Starting pipeline (PLAYING)...")
+            self.pipeline.set_state(Gst.State.PLAYING)
+
         self._start_source_watchdog()
-        self._loop_running = True
+        if on_ready is not None:
+            def _invoke_on_ready() -> bool:
+                if not self._stop_requested:
+                    try:
+                        on_ready()
+                    except Exception:
+                        logger.exception("on_ready callback failed")
+                return False
+
+            GLib.idle_add(_invoke_on_ready)
+
         try:
             if not self._stop_requested:
                 loop.run()
         except Exception as exc:
             logger.exception("Error in DeepStream main loop: %s", exc)
         finally:
-            self._loop_running = False
+            with self._state_lock:
+                self._loop_running = False
             logger.info("Exiting DeepStream pipeline...")
             self._stop_source_watchdog()
             for source_id in list(self.source_readd_timers):

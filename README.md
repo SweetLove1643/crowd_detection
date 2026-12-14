@@ -2,7 +2,7 @@
 
 Hệ thống AI phát hiện đám đông (**Crowd Detection**) chạy trên nền **NVIDIA DeepStream 8.0** (nhánh `deepstream`), suy luận bằng **YOLO26 TensorRT FP16** tối ưu cho GPU **RTX A400 4GB** và tích hợp **Smart VMS** (MQTT WebSocket + MinIO S3).
 
-`NVIDIA DeepStream 8.0 · YOLO26 TensorRT FP16 · Smart VMS (MQTT WebSocket + MinIO S3) · RTX A400 4GB`
+`NVIDIA DeepStream 8.0 · YOLO26 TensorRT FP16 · Smart VMS (MQTT WebSocket + MinIO S3) · RTX A4000 16GB`
 
 ---
 

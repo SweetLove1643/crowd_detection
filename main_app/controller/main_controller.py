@@ -158,11 +158,9 @@ class MainController(QtCore.QObject):
         for cam in static_cameras:
             cam.start()
 
-        if self.mqtt_service is not None:
-            self.mqtt_service.start()
-
+        on_ready = self.mqtt_service.start if self.mqtt_service is not None else None
         try:
-            self.ds_controller.run()  # chặn tới khi pipeline dừng
+            self.ds_controller.run(on_ready=on_ready)  # chặn tới khi pipeline dừng
         finally:
             self.stop_pipeline()
 
